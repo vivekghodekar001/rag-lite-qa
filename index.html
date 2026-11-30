@@ -1,153 +1,53 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>rag-lite-qa — Retrieval QA with citations</title>
-<meta name="description" content="rag-lite-qa retrieves the most relevant document with TF-IDF cosine similarity and answers extractively, citing the document id. No LLM, no API keys, no hallucinated citations.">
-<style>
-:root{--accent:#1D4ED8;--accent-soft:#EFF6FF;--bg:#F8FAFC;--surface:#FFFFFF;--surface-2:#F1F5F9;
---text:#0F172A;--muted:#475569;--border:#E2E8F0;--success:#15803D;--danger:#B91C1C;--warning:#B45309;
---radius:16px;--shadow:0 1px 3px rgba(15,23,42,.06),0 8px 24px rgba(15,23,42,.06);
---font:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
---mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;font-family:var(--font);background:var(--bg);color:var(--text);line-height:1.6;font-size:16px}
-a{color:var(--accent);text-decoration:none}
-a:hover{text-decoration:underline}
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
-.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
-header{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
-.nav{display:flex;align-items:center;gap:16px;min-height:64px}
-.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.05rem;color:var(--text)}
-.logo:hover{text-decoration:none}
-.logo-mark{width:36px;height:36px;border-radius:10px;background:var(--accent);display:grid;place-items:center;color:#fff;flex:none}
-.nav-links{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.nav-links a{color:var(--muted);font-weight:600;padding:10px 12px;border-radius:10px;min-height:44px;display:inline-flex;align-items:center}
-.nav-links a:hover{color:var(--text);text-decoration:none;background:var(--surface-2)}
-.badge{display:inline-flex;align-items:center;gap:6px;background:#DCFCE7;color:#166534;font-weight:700;font-size:.78rem;padding:5px 10px;border-radius:999px}
-.badge .dot{width:8px;height:8px;border-radius:50%;background:var(--success)}
-.hero{padding:56px 0 28px}
-.eyebrow{color:var(--accent);font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:.8rem;margin:0 0 10px}
-h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.08;margin:0 0 14px;letter-spacing:-.02em}
-.lede{font-size:1.15rem;color:var(--muted);max-width:720px;margin:0 0 24px}
-.cta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:28px}
-.btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:12px 20px;border-radius:12px;font-weight:700;border:1px solid transparent;cursor:pointer;font-size:1rem;font-family:inherit}
-.btn-primary{background:var(--accent);color:#fff}
-.btn-primary:hover{filter:brightness(.92);text-decoration:none}
-.btn-ghost{background:var(--surface);border-color:var(--border);color:var(--text)}
-.btn-ghost:hover{background:var(--surface-2);text-decoration:none}
-.btn:disabled{opacity:.55;cursor:not-allowed}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:8px 0 8px}
-.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
-.stat .v{font-size:1.6rem;font-weight:800;letter-spacing:-.01em}
-.stat .k{color:var(--muted);font-size:.9rem;font-weight:600}
-.banner{margin:26px 0 6px;border-radius:20px;overflow:hidden;border:1px solid var(--border);box-shadow:var(--shadow)}
-.banner img{display:block;width:100%;height:auto}
-section{padding:34px 0}
-h2{font-size:1.7rem;letter-spacing:-.01em;margin:0 0 8px}
-.sub{color:var(--muted);margin:0 0 20px;max-width:760px}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:24px;box-shadow:var(--shadow)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-@media(max-width:820px){.grid2,.grid3{grid-template-columns:1fr}}
-label{font-weight:700;display:block;margin:14px 0 6px}
-input[type=text],textarea,select{width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:12px;font:inherit;background:#fff;color:var(--text);min-height:48px}
-textarea{min-height:96px;resize:vertical}
-input[type=range]{width:100%;min-height:44px;accent-color:var(--accent)}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-.chip{border:1px solid var(--border);background:var(--surface-2);border-radius:999px;padding:9px 14px;cursor:pointer;font-weight:600;min-height:44px;font-family:inherit}
-.chip:hover{border-color:var(--accent)}
-.result{margin-top:18px;background:var(--accent-soft);border:1px solid var(--border);border-radius:14px;padding:16px}
-.result:empty{display:none}
-.meter{height:14px;background:#E2E8F0;border-radius:999px;overflow:hidden;margin:8px 0}
-.meter>div{height:100%;background:var(--accent);border-radius:999px;transition:width .4s ease}
-table{width:100%;border-collapse:collapse;background:#fff}
-th,td{padding:11px 12px;border-bottom:1px solid var(--border);text-align:left}
-th{font-size:.85rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
-td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
-.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:14px}
-pre{background:#0F172A;color:#E2E8F0;border-radius:14px;padding:18px;overflow-x:auto;font-family:var(--mono);font-size:.9rem;line-height:1.55;margin:0}
-code{font-family:var(--mono);font-size:.92em;background:var(--surface-2);padding:2px 6px;border-radius:6px}
-pre code{background:none;padding:0}
-.step{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
-.step .n{width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;margin-bottom:10px}
-.step h3{margin:0 0 6px;font-size:1.05rem}
-.step p{margin:0;color:var(--muted)}
-canvas.chart{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--border);border-radius:14px}
-.note{color:var(--muted);font-size:.92rem}
-.warn{position:fixed;right:10px;bottom:8px;font-size:11px;color:#64748B;background:rgba(255,255,255,.85);padding:3px 8px;border-radius:8px;z-index:20}
-footer{border-top:1px solid var(--border);padding:28px 0 44px;color:var(--muted);margin-top:20px}
-.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:700;font-size:.82rem}
-.pill-ok{background:#DCFCE7;color:#166534}.pill-bad{background:#FEE2E2;color:#991B1B}.pill-mid{background:#FEF3C7;color:#92400E}
-.heat{display:grid;gap:3px}
-.heat div{aspect-ratio:1;border-radius:3px}
-details{border:1px solid var(--border);border-radius:12px;padding:12px 16px;background:#fff}
-summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>rag-lite-qa — retrieval QA with citations</title><meta name="description" content="rag-lite-qa — retrieval QA with citations">
+<style>:root{--ink:#1E2440;--line:#D8D2C4;--input:#FFFDF7;--chip:#F1EBDD;--track:#E7DFCE;--focus:#4338CA;--accent:#4338CA;--muted:#6B6F86}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.55}
+a{color:inherit}button{cursor:pointer;font:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+input,textarea,select{font:inherit;width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--input);color:var(--ink)}
+textarea{min-height:90px}label{display:block;font-weight:600;margin:12px 0 6px;font-size:.92rem}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:12px;border:1px solid transparent;font-weight:700;min-height:44px;transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-1px)} .btn:active{transform:none}
+.chip{padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-weight:600;min-height:38px}
+.chip[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:.92rem}th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.8rem;font-weight:700}
+.meter{height:12px;border-radius:999px;background:var(--track);overflow:hidden;margin:8px 0}
+.meter>div{height:100%;border-radius:999px;transition:width .4s}
+.warn{position:fixed;right:10px;bottom:8px;font-size:.68rem;opacity:.75;z-index:5}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
-</style></head><body>
-<header><div class="wrap nav">
-<a class="logo" href="#top"><span class="logo-mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>rag-lite-qa</a>
-<nav class="nav-links" aria-label="Main">
-<a href="#demo">Live demo</a><a href="#results">Results</a><a href="#how">How it works</a>
-<span class="badge"><span class="dot"></span>Live on Vercel</span>
-<a href="https://github.com/vivekghodekar001/rag-lite-qa" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 .5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.2.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.4-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 1.3.4.7 1.6.7 1.6v2.4c0 .4.2.7.8.6A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5Z"/></svg> GitHub</a>
-</nav></div></header>
-<main id="top" class="wrap">
-<div class="hero">
-<p class="eyebrow">Retrieval · No external APIs</p>
+body{background:#F7F3EA;color:var(--ink)}
+.wrap{max-width:1180px;margin:auto;padding:24px}
+h1{font-family:Georgia,serif;font-size:2.3rem;margin:8px 0}
+.layout{display:grid;grid-template-columns:360px 1fr;gap:16px}@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.panel{background:#FFFDF7;border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 12px 30px rgba(30,36,64,.08)}
+.doc{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;background:#fff}
+.cite{background:#E0E7FF;color:#3730A3;border-radius:6px;padding:1px 7px;font-weight:700}
+.btn-primary{background:#4338CA;color:#fff}.btn-ghost{background:#fff;border-color:var(--line);color:var(--ink)}
+.cat{font-size:.78rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#4338CA}
+.muted{color:var(--muted)} .score{font-variant-numeric:tabular-nums}
+</style></head>
+<body><div class="wrap"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px"><strong>rag-lite-qa</strong><a href="https://github.com/vivekghodekar001/rag-lite-qa">GitHub</a></div>
 <h1>Answers that always show their source.</h1>
-<p class="lede">rag-lite-qa retrieves the most relevant document with TF-IDF cosine similarity and answers extractively, citing the document id. No LLM, no API keys, no hallucinated citations.</p>
-<div class="cta"><a class="btn btn-primary" href="#demo">Try the live demo</a>
-<a class="btn btn-ghost" href="https://github.com/vivekghodekar001/rag-lite-qa" target="_blank" rel="noopener">View source &amp; tests</a></div>
-<div class="stats"><div class="stat"><div class="v">3/3</div><div class="k">Top-1 citation accuracy on demo questions</div></div><div class="stat"><div class="v">5</div><div class="k">Bundled documents</div></div><div class="stat"><div class="v">0</div><div class="k">External API calls</div></div><div class="stat"><div class="v">3</div><div class="k">Tests passing</div></div></div>
-<div class="banner"><img src="assets/banner.png" alt="rag-lite-qa project banner" loading="lazy"></div>
-</div>
-<section id="demo"><h2>Live demo</h2><p class="sub">Use it on your own documents: add your text below, then ask questions and get extractive answers with citations. Everything runs in your browser — no document leaves this page.</p>
-<div class="card">
-<label for="q">Your question</label>
-<input type="text" id="q" value="How does retrieval augmented generation cite sources?">
-<div class="chips"><button class="chip" type="button" data-q="How are models deployed with an API?">Model deployment</button>
-<button class="chip" type="button" data-q="Which metrics summarize classifier quality?">Evaluation metrics</button>
-<button class="chip" type="button" data-q="What is the weather in Pune today?">Out of corpus</button></div>
-<button class="btn btn-primary" id="runRag" type="button">Ask</button>
-<div class="result" id="ragOut" aria-live="polite"></div>
-<details style="margin-top:16px"><summary>Your document corpus (<span id="docCount"></span>)</summary><div id="docs"></div></details>
-<label for="newTitle">Add a document — title</label>
-<input type="text" id="newTitle" placeholder="e.g. Refund policy">
-<label for="newText">Document text</label>
-<textarea id="newText" placeholder="Paste the text you want answers grounded in…"></textarea>
-<button class="btn btn-primary" id="addDoc" type="button">Add document &amp; re-index</button>
-<button class="btn btn-ghost" id="dlCorpus" type="button">Download corpus (JSON)</button>
-</div>
-</section>
-<section id="results"><h2>Measured results</h2><p class="sub">Measured with the Python demo over the 5-document bundled corpus.</p>
-<div class="table-wrap"><table><thead><tr><th>Question topic</th><th>Top-1 citation</th><th class="num">Similarity</th></tr></thead><tbody>
-<tr><td>Retrieval augmented generation sources</td><td>doc-rag</td><td class="num">0.5345</td></tr>
-<tr><td>Serving models through an API</td><td>doc-deploy</td><td class="num">0.5600</td></tr>
-<tr><td>Classifier quality metrics</td><td>doc-eval</td><td class="num">0.4532</td></tr></tbody></table></div>
-<p class="note">Browser similarity scores use the same TF-IDF idea with a small JavaScript implementation, so exact decimals can differ slightly from scikit-learn; the retrieved citations match.</p>
-</section>
-<section id="how"><h2>How it works</h2><p class="sub">Retrieval first, generation never: the answer is a sentence from the retrieved document.</p>
-<div class="grid3"><div class="step"><div class="n">1</div><h3>Vectorize</h3><p>TF-IDF weights words by how distinctive they are across the corpus.</p></div><div class="step"><div class="n">2</div><h3>Retrieve</h3><p>Cosine similarity ranks documents against the question.</p></div><div class="step"><div class="n">3</div><h3>Answer with citation</h3><p>The first sentence of the best document is returned with its [doc_id].</p></div></div>
-<div class="card" style="margin-top:20px"><h3 style="margin-top:0">Run it yourself</h3>
-<pre><code>git clone https://github.com/vivekghodekar001/rag-lite-qa.git
-cd rag-lite-qa
-pip install -r requirements.txt pytest
-python -m pytest -q
-PYTHONPATH=src python -m raglite.cli "How are models deployed with an API?"</code></pre>
-<p class="note" style="margin-bottom:0">Limitations: 5 hand-written documents and extractive answers only. It demonstrates grounded retrieval, not open-domain question answering.</p></div>
-</section>
-</main>
-<footer><div class="wrap"><strong>rag-lite-qa</strong> · Built by Vivek Ghodekar · Python 3.11 · MIT License ·
-<a href="https://github.com/vivekghodekar001/rag-lite-qa" target="_blank" rel="noopener">github.com/vivekghodekar001/rag-lite-qa</a>
-<br><span class="note">Demo project · synthetic/bundled data · metrics measured from local runs. Browser demos are labeled where they replicate the Python logic.</span></div></footer>
-<div class="warn">Demo project · synthetic/bundled data · metrics from local runs</div>
+<p class="muted">Real 20 Newsgroups documents (sci.space, baseball, graphics, politics). Held-out retrieval: Precision@1 <strong>0.6197</strong>, Precision@5 <strong>0.9437</strong> over 213 queries.</p>
+<div class="layout"><div class="panel"><h2 style="margin-top:0">Document corpus</h2>
+<div id="cats"></div><div id="docs"></div>
+<h3>Add your document</h3><label for="newTitle">Title</label><input type="text" id="newTitle">
+<label for="newText">Text</label><textarea id="newText"></textarea>
+<button class="btn btn-primary" id="addDoc" type="button">Add &amp; re-index</button></div>
+<div class="panel"><h2 style="margin-top:0">Ask the corpus</h2>
+<label for="q">Question</label><input type="text" id="q" value="space shuttle orbit satellite launch">
+<button class="btn btn-primary" id="runRag" type="button" style="margin-top:10px">Search</button>
+<div id="ragOut" aria-live="polite" style="margin-top:14px"></div>
+<h3>Top matches</h3><div id="matches"></div></div></div></div>
+<div class="warn">Real public dataset · held-out metrics</div>
 <script>
 const $=id=>document.getElementById(id);
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type||'text/plain'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 function parseNums(t){return t.split(/[\s,;]+/).map(Number).filter(v=>Number.isFinite(v))}
-function rng(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
-function gaussGen(rand){return(m,s)=>{let u=0,v=0;while(!u)u=rand();while(!v)v=rand();return m+s*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}}
 function solve(A,b){const n=b.length;const M=A.map((r,i)=>[...r,b[i]]);
 for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];
 const d=M[c][c]||1e-12;for(let j=c;j<=n;j++)M[c][j]/=d;
@@ -163,37 +63,27 @@ for(let it=0;it<(iters||400);it++){const gw=Array(d).fill(0);let gb=0;
 Z.forEach((z,i)=>{const p=1/(1+Math.exp(-(b+z.reduce((a,v,j)=>a+v*w[j],0))));const e=p-y[i];gb+=e;z.forEach((v,j)=>gw[j]+=e*v)});
 w=w.map((v,j)=>v-(lr||0.1)*gw[j]/Z.length);b-=(lr||0.1)*gb/Z.length}
 return {w,b,mu,sd,predict:x=>1/(1+Math.exp(-(b+x.reduce((a,v,j)=>a+((v-mu[j])/sd[j])*w[j],0))))}}
-function aucScore(y,p){const pairs=y.map((v,i)=>[p[i],v]).sort((a,b)=>a[0]-b[0]);let rank=0,pos=0,neg=0;const ranks=[];
-for(let i=0;i<pairs.length;i++){let j=i;while(j<pairs.length&&pairs[j][0]===pairs[i][0])j++;const avg=(i+1+j)/2;for(let k=i;k<j;k++)ranks[k]=avg;i=j-1}
-pairs.forEach((pr,i)=>{if(pr[1]===1){rank+=ranks[i];pos++}else neg++});return pos&&neg?(rank-pos*(pos+1)/2)/(pos*neg):0}
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 
-let DOCS=[
-{id:'doc-ml',title:'Machine learning basics',text:'Machine learning models learn patterns from data. Supervised learning uses labeled examples to train classifiers and regressors.'},
-{id:'doc-cv',title:'Computer vision',text:'Computer vision systems analyze images. Convolutional networks extract features from pixels for tasks like defect detection and classification.'},
-{id:'doc-rag',title:'Retrieval augmented generation',text:'Retrieval augmented generation grounds answers in retrieved documents. A retriever finds relevant passages and the answer cites its sources.'},
-{id:'doc-eval',title:'Model evaluation',text:'Model evaluation uses held-out test data. Accuracy, precision, recall and F1 score summarize classifier quality on unseen examples.'},
-{id:'doc-deploy',title:'Model deployment',text:'Model deployment serves predictions through an API. FastAPI and Docker are common tools for packaging and serving machine learning models.'}];
+let DOCS=[{"id": "sci.space-1", "category": "sci.space", "text": "While I don't mean to damn Henrik's attempt to be helpful here, he's using a common misconception that should be corrected. Mach banding will occur for any image. It is not the color quantization you see when you don't have enough bits. It is the human eye's response to transitions or edges between intensities. The result is that colors near the transistion look brighter on the brighter side and darker on the darker side. --Andre"}, {"id": "sci.space-2", "category": "sci.space", "text": "I need information on the Display PostScript strokeadjust feature. This feature adjusts the endpoints of lines so that the displayed line looks better on low resolution devices. The PostScript literature explains the process to some extent. They also give an example of how to \"emulate\" strokeadjust in PostScript environments where it is absent. The suggested emulation is to modify the coordinates of the endpoints of a line using the following formula for each coordinate: new_coord = (round (old_coord - 0.25)) + 0.25 Doing this we end up with all coordinates ending in \".25\". From reading I thou"}, {"id": "sci.space-3", "category": "sci.space", "text": "Hi Everyone-- It's spend-the-money-before-it-goes-away time here at U.Florida and we need to find some PC-based software that will do contour plotting with irregular boundaries,i.e., a 2-D profile of a soil system with a pond superimposed /----------------- on it. We've given SURFER a POND / | trial run but it interpolates / | contours out into the pond and/or ----------/ | creates artifacts at the borders. a response, I'll post a summary. Thanks -- (and now back to lurking)."}, {"id": "sci.space-4", "category": "sci.space", "text": "Yes, I am very interested in this chip. Please follow up or email."}, {"id": "sci.space-5", "category": "sci.space", "text": ": > Does anyone have any other suggestions where the 42 came from? Yep, here's a theory that I once heard bandied around. Rather than thinking of the number think of the sound. For Tea Two. A sort of anagram on Tea For Two, Two for Tea, For Tea Two. :-) Peter"}, {"id": "sci.space-6", "category": "sci.space", "text": "A developable surface is s.t. you can lay it (or roll it) flat on the plane (it may require you to give it a \"cut\" though...) E.g., a cylinder, a cone, a plane (of course!) or any surface or patch having vanishing Gaussian (intrinsic) curvature (i.e., with singular Hessian, the matrix of 2nd derivatives for an adequate coordinate patch) are \"developable\". In more technical words, a developable surface is \"locally isometric to a plane\" at all points. Think also of the sphere (or the earth) which in a non-developable: whatever way(s) you cut it, you will not be able to lay flat any pieces of it."}, {"id": "sci.space-7", "category": "sci.space", "text": "Is Impulse shipping IMAGINE for the PC386/486? How close is it to the Amiga's IMAGINE 2.0, in terms of features?"}, {"id": "sci.space-8", "category": "sci.space", "text": "Gamepro magazine published pictures a few months ago and Computer Chronicles (a program that is syndicated to public tv stations around the nation) spent several minutes on it when it was shown at CES. It was very impressive what it can do in real time. John Munsch"}, {"id": "sci.space-9", "category": "sci.space", "text": "I'll contact you offline about this."}, {"id": "sci.space-10", "category": "sci.space", "text": "Archive-name: jpeg-faq Last-modified: 18 April 1993 This FAQ article discusses JPEG image compression. Suggestions for additions and clarifications are welcome. New since version of 3 April 1993: * New versions of Image Archiver and PMJPEG for OS/2. This article includes the following sections: [1] What is JPEG? [2] Why use JPEG? [3] When should I use JPEG, and when should I stick with GIF? [4] How well does JPEG compress images? [5] What are good \"quality\" settings for JPEG? [6] Where can I get JPEG software? [6A] \"canned\" software, viewers, etc. [6B] source code [7] What's all this hoopla ab"}, {"id": "rec.sport.baseball-1", "category": "rec.sport.baseball", "text": "I thought that was Sandy Koufax."}, {"id": "rec.sport.baseball-2", "category": "rec.sport.baseball", "text": "It depends. If you can get your old veterans cheap, and if they can perform at a higher level than your young talent can *now*, why not the talent develop in the minors while giving the fans some familiar names to cheer. If the veterans are gone in a year or two -- that should be just about right. Open question -- which was more important to the expansion clubs, the expansion draft or the regular draft. (They've had one of each, I think.) -- Dale J. Stephenson |*| (steph@cs.uiuc.edu) |*| Baseball fanatic"}, {"id": "rec.sport.baseball-3", "category": "rec.sport.baseball", "text": ""}, {"id": "rec.sport.baseball-4", "category": "rec.sport.baseball", "text": "Walt Weiss tripled just barely inside the right field line and into the corner, driving in Santiago and Conine. These were the first two RBIs. The third came later when Weiss was knocked in."}, {"id": "rec.sport.baseball-5", "category": "rec.sport.baseball", "text": ""}, {"id": "rec.sport.baseball-6", "category": "rec.sport.baseball", "text": "So, if the Braves run production falls to 1 per game, which is certainly where it's headed (if they're lucky), does that mean they'll finish first?"}, {"id": "rec.sport.baseball-7", "category": "rec.sport.baseball", "text": "Here is the OPI (Offensive Production Index) for all NL players with at least 10 at-bats. It is early in the season so there are some high numbers. Barry Bonds finished last season at 0.795. I welcome comments and suggestions. Kevin League OPI: 0.410 League BA: 0.252 League SLG: 0.375 League OBA: 0.321 Rank Player OPI BA SLG OBA ----------------------------------------------------- 1 Phi,daulton 1.101 0.333 0.875 0.515 2 Phi,kruk 1.069 0.429 0.821 0.529 3 Cub,grace 1.007 0.452 0.742 0.514 4 Cub,may 0.931 0.389 0.889 0.421 5 Col,boston 0.888 0.545 0.545 0.545 6 Pit,bell 0.873 0.429 0.714 0.467 "}, {"id": "rec.sport.baseball-8", "category": "rec.sport.baseball", "text": "I wondered the same thing. When he first mentioned it, I thought he was just making a mistake but then he said it over and over. And then in the examples from other years, he gave stats for players from both leagues even when only one league expanded. So (since stats *NEVER* lie :-) ), I guess there is an effect on both leagues because the expansion draft takes talent from both leagues equally making every team in both leagues dilute their major league talent by calling up players that, normally, they would not have had there not been expansion."}, {"id": "rec.sport.baseball-9", "category": "rec.sport.baseball", "text": "Now, on the other hand, Juan Gonzales probably DOES have a shot at 324 HR's. ;). Actually, you might be underpredicting? ;) ------------------------------------------------------- Eric Roush fierkelab@ bchm.biochem.duke.edu \"I am a Marxist, of the Groucho sort\" Grafitti, Paris, 1968 TANSTAAFL! (although the Internet comes close.)"}, {"id": "rec.sport.baseball-10", "category": "rec.sport.baseball", "text": "I AGREE, LUMBERJACK (except that they're in 2nd)! They ARE going PLACES - San Diego, Los Angeles, San Francisco, Cincinnati, Denver, Atlanta, Miami, Philadelphia, New York, Montreal, Pittsburgh, Chicago, St. Louis...and points in between. :-) But, THEY'RE 0-3 AT HOME! I'm just not used to an overly enthusiastic Houston fan. I really shouldn't discourage it, so HANG IN THERE, LUMBERJACK! (But, get ahold of that shift key, will ya?) ObBase: Apparently the new owner (Drayton McLain (sp?)) doesn't particularly like excuses. An item in our paper (the Austin American-Statesman - \"If you read it here"}, {"id": "comp.graphics-1", "category": "comp.graphics", "text": "Yes, long before Star Trek. Before Einstein, in fact. Vulcan as a planet inside Mercury was hypothesized to explain a perturbation of Mercury's orbit that could not be explained by the known planets. But Einstein's theory of relativity explained Mercury's motion, and analysis of Mercury's motion now shows there are _not_ any planets inside its orbit."}, {"id": "comp.graphics-2", "category": "comp.graphics", "text": "As I heard the story, before Albert came up the the theory o'relativity and warped space, nobody could account for Mercury's orbit. It ran a little fast (I think) for simple Newtonian physics. With the success in finding Neptune to explain the odd movments of Uranus, it was postulated that there might be another inner planet to explain Mercury's orbit. It's unlikely anything bigger than an asteroid is closer to the sun than Mercury. I'm sure we would have spotted it by now. Perhaps some professionals can confirm that."}, {"id": "comp.graphics-3", "category": "comp.graphics", "text": "================================================================= I am posting this for someone else. Please respond to the address listed below. Please also excuse the duplication as this message has been crossposted. Thanks! ================================================================= REQUEST FOR IDEAS FOR APPLICATIONS OF REMOTE SENSING DATABASES VIA THE INTERNET NASA is planning to expand the domain of users of its Earth and space science data. This effort will: o Use the evolving infrastructure of the U.S. Global Change Research Program including the Mission To Planet Earth (MTPE) and"}, {"id": "comp.graphics-4", "category": "comp.graphics", "text": "In fact, you probably want to avoid US Government anything for such a project. The pricetag is invariably too high, either in money or in hassles. The important thing to realize here is that the big cost of getting to the Moon is getting into low Earth orbit. Everything else is practically down in the noise. The only part of getting to the Moon that poses any new problems, beyond what you face in low orbit, is the last 10km -- the actual landing -- and that is not immensely difficult. Of course, you *can* spend sagadollars (saga- is the metric prefix for beelyuns and beelyuns) on things other "}, {"id": "comp.graphics-5", "category": "comp.graphics", "text": "In the April edition of \"One Small Step for a Space Activist\", Allen Sherzer & Tim Kyger write: \"Another problem is what are called 'wraps' (or sometimes the 'center tax'). When work for a large program like Freedom or Shuttle is performed at a NASA center, the center skims off a portion which goes into what amounts to a slush fund. This money is used to fund work the center manager wants to fund. This sum is estimated to be over a third of the funds allocated. Think about that: Of the $30 billion cost of Freedom, fully $10 billion won't be spent on anything having anything to do with Space St"}, {"id": "comp.graphics-6", "category": "comp.graphics", "text": "I am posting this for a friend without internet access. Please inquire to the phone number and address listed. --------------------------------------------------------------------- \"Space: Teaching's Newest Frontier\" Sponsored by the Planetary Studies Foundation The Planetary Studies Foundation is sponsoring a one week class for teachers called \"Space: Teaching's Newest Frontier.\" The class will be held at the Sheraton Suites in Elk Grove, Illinois from June 14 through June 18. Participants who complete the program can earn two semester hours of graduate credit from Aurora College. Please note"}, {"id": "comp.graphics-7", "category": "comp.graphics", "text": "Re: Space billboards Even easier to implement than writing messages on the Moon, once upon a time a group of space activists I belonged to in Seattle considered a \"Goodyear Blimp in orbit\". The idea was to use a large structure that could carry an array of lights like the Goodyear Blimp has. Placed in a low Earth orbit of high inclination, it could eventually be seen by almost everyone on Earth. Only our collective disapproval of cluttering up space with such a thing stopped us from pursuing it. It had quite feasible economics, which I will not post here because I don't want to encourage the i"}, {"id": "comp.graphics-8", "category": "comp.graphics", "text": "Joe, your description sounds like one of the gravity probe spacecraft ideas."}, {"id": "comp.graphics-9", "category": "comp.graphics", "text": "This is turning into 'what's a moonbase good for', and I ought not to post when I've a hundred some odd posts to go, but I would think that the real reason to have a moon base is economic. Since someone with space industry will presumeably have a much larger GNP than they would _without_ space industry, eventually, they will simply be able to afford more stuff."}, {"id": "comp.graphics-10", "category": "comp.graphics", "text": "(excerpts from posting on this topic) (I've seen satellites at midnight - they're not only in twilight.) :o) Now my comments: I'd like to add that some of the \"protests\" do not come from a strictly practical consideration of what pollution levels are acceptable for research activities by professional astronomers. Some of what I would complain about is rooted in aesthetics. Many readers may never have known a time where the heavens were pristine - sacred - unsullied by the actions of humans. The space between the stars as profoundly black as an abyss can be. With full horizons and a pure sky on"}, {"id": "talk.politics.misc-1", "category": "talk.politics.misc", "text": "And the religious right worships engines, smokestacks, landfills, and hates people. What does this name-calling have to do with anything you are claiming about the truth of environmental disaster? Nothing that I have read in this thread, nor heard from anyone I have talked to, would suggest to me that people fit the definition you give of the religious left. Come off it, Phil. A prime motivation for protecting our environment is so that we, people, can continue to live in it healthily. We just disagree on what is necessary to maintaining a healthy environment FOR PEOPLE. [Russ's response delet"}, {"id": "talk.politics.misc-2", "category": "talk.politics.misc", "text": "How can a witness tell that someone in a burning truck is dead rather than unconscious? What kind of witnesses? If we are talking about witnesses who were at the accident, or were otherwise directly involved (e.g., paramedics, emergency room doctors, etc.), then they should have been used at the first trial. You don't get a new trial because you screwed up and forgot to call all of your witnesses. If we are talking about new expert witnesses who will offer new interpretations of the data, note that the loser can *ALWAYS* find such witnesses. If this were grounds for a new trial, then the loser"}, {"id": "talk.politics.misc-3", "category": "talk.politics.misc", "text": "Now, that Clinton can get e-mail, i'm wondering if Congress is also going on line.. If so, does anyone have the address to reach them?? I'm also looking for Bill's e-mail address. please e-mail me, i am not a regualar reader of this newsgrouop."}, {"id": "talk.politics.misc-4", "category": "talk.politics.misc", "text": ": >The Selective Service Registration should be abolished. To start with, the : >draft is immoral. Whether you agree with that or not, we don't have one now, : >and military experts agree that the quality of the armed forces is superior : >with a volunteer army than with draftees. Finally, the government has us : >on many lists in many computers (the IRS, Social Security Admistration and : >Motor Vehicle Registries to name a few) and it can find us if it needs to. : >Maintaining yet another list of people is an utter waste of money and time. : >Let's axe this whole department, and reduce the d"}, {"id": "talk.politics.misc-5", "category": "talk.politics.misc", "text": "You think that you all have it bad....here at good ol' Southwest Missouri State U., we have 2 parties running for student body president. There's the token sorority/fraternity faces, and then there's the president and vice president of NORML. They campaigned by handing out condoms and listing their qualifications as,\"I listen really well.\" It makes me sick to have a party established on many of the things that are ruining this country like they are. I think I'll run next year.:("}, {"id": "talk.politics.misc-6", "category": "talk.politics.misc", "text": "Also, it appears that two of the three Marines have some sort of charges pending against them from another fight they were in a week before. Interesting. Frank -------------------------------------------------------------------------- Frank R. Chloupek CHLOUPEK@ohstpy.mps.ohio-state.edu Department of Physics -- *The* Ohio State University (Not just any Ohio State University)"}, {"id": "talk.politics.misc-7", "category": "talk.politics.misc", "text": ": The Selective Service Registration should be abolished. To start with, the : draft is immoral. Whether you agree with that or not, we don't have one now, : and military experts agree that the quality of the armed forces is superior : with a volunteer army than with draftees. Finally, the government has us : on many lists in many computers (the IRS, Social Security Admistration and : Motor Vehicle Registries to name a few) and it can find us if it needs to. : Maintaining yet another list of people is an utter waste of money and time. : Let's axe this whole department, and reduce the deficit a"}, {"id": "talk.politics.misc-8", "category": "talk.politics.misc", "text": "I'm all in favor of drug legalization, but I do see some problems with it. My hope is that people disposed to doing so would simply overdose quickly, and be done with it, before making a mess of thisgs."}, {"id": "talk.politics.misc-9", "category": "talk.politics.misc", "text": "--------------------------- The federal government has used such laws to allow mutliple charges in order to prevent more crimes than would nromally occur just from two people being pissed off at each other. The federal government has an interest in the intent of the perpetrators in the pursuit of preventing violations of civil rights. It's the way they broke the back of the Klan, by putting a lot of people away for a very long time for harrassing blacks specifically. It is a principle that has been well recognized as constitutionally valid since over 100 years ago. It has been used whenever a "}, {"id": "talk.politics.misc-10", "category": "talk.politics.misc", "text": ":I'm not sure why you don't consider it an option. No one suggests that :such analysis should be left to \"regulators.\" In fact, the \"re-inventing :government\" movement provides just such a cost/benefit approach to the :analysis of public spending. Libertarians would do well to learn more :about it. Okay, let me try to explain this. When one votes for such a creature as a Senator or, worse yet, a President, one votes not for specific policies but for a general package which must cover all issues for 4 or 6 years. As such, one's influence is highly diluted. I might add that, even if one were fre"}];let filter='all';
 const STOP=new Set('a an the and or of to in is are how what which does do with for on'.split(' '));
 const tok=s=>s.toLowerCase().replace(/[^a-z0-9 ]/g,'').split(/\s+/).filter(w=>w&&!STOP.has(w));
 let DV=[],IDF={};
 function buildIndex(){const df={};DOCS.forEach(d=>{new Set(tok(d.text)).forEach(w=>df[w]=(df[w]||0)+1)});
 IDF={};Object.keys(df).forEach(w=>IDF[w]=Math.log((1+DOCS.length)/(1+df[w]))+1);
 const vec=s=>{const c={};tok(s).forEach(w=>c[w]=(c[w]||0)+1);const v={};Object.keys(c).forEach(w=>v[w]=c[w]*(IDF[w]||1));return v};
-DV=DOCS.map(d=>vec(d.text));window._vec=vec;
-$('docCount').textContent=DOCS.length+' documents';
-$('docs').innerHTML=DOCS.map(d=>'<p><strong>['+d.id+'] '+d.title.replace(/</g,'&lt;')+'</strong><br><span class="note">'+d.text.replace(/</g,'&lt;')+'</span></p>').join('')}
+DV=DOCS.map(d=>vec(d.text));window._vec=vec;renderDocs()}
+function renderDocs(){const cats=['all',...new Set(DOCS.map(d=>d.category))];
+$('cats').innerHTML=cats.map(c=>'<button class="chip" type="button" data-c="'+c+'" aria-pressed="'+(filter===c)+'">'+c+'</button>').join(' ');
+document.querySelectorAll('[data-c]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.c;renderDocs()}));
+$('docs').innerHTML=DOCS.filter(d=>filter==='all'||d.category===filter).map(d=>'<div class="doc"><span class="cat">'+esc(d.category)+'</span> <span class="cite">['+esc(d.id)+']</span><br><span class="muted">'+esc(d.text.slice(0,180))+'…</span></div>').join('')}
 function cos(a,b){let dot=0,na=0,nb=0;Object.keys(a).forEach(w=>{na+=a[w]*a[w];if(b[w])dot+=a[w]*b[w]});Object.keys(b).forEach(w=>nb+=b[w]*b[w]);return na&&nb?dot/Math.sqrt(na*nb):0}
 function run(){const q=$('q').value.trim();if(!q)return;const qv=window._vec(q);
-const scored=DOCS.map((d,i)=>({d,s:cos(qv,DV[i])})).sort((a,b)=>b.s-a.s);const top=scored[0];
-if(!top||top.s===0){$('ragOut').innerHTML='<strong>No relevant document found.</strong><br><span class="note">That question matches nothing in the corpus, so the system declines instead of guessing — the same behavior as the Python answer(). Add a document covering it and ask again.</span>';return}
-const sent=top.d.text.split('. ')[0];
-$('ragOut').innerHTML='<strong>Answer:</strong> '+sent.replace(/</g,'&lt;')+' <strong>['+top.d.id+']</strong><br><span class="note">Top match: '+top.d.title.replace(/</g,'&lt;')+' · similarity '+top.s.toFixed(4)+'</span><div class="meter"><div style="width:'+Math.round(top.s*100)+'%"></div></div>'+(scored[1]?'<span class="note">Runner-up: '+scored[1].d.id+' ('+scored[1].s.toFixed(4)+')</span>':'')}
+const scored=DOCS.map((d,i)=>({d,s:cos(qv,DV[i])})).sort((x,y)=>y.s-x.s);const top=scored[0];
+if(!top||top.s===0){$('ragOut').innerHTML='<strong>No relevant document found.</strong> The system declines instead of guessing.';$('matches').innerHTML='';return}
+$('ragOut').innerHTML='<strong>Answer:</strong> '+esc(top.d.text.split('. ')[0])+' <span class="cite">['+esc(top.d.id)+']</span>';
+$('matches').innerHTML=scored.slice(0,5).map(x=>'<div class="doc"><span class="cite">['+esc(x.d.id)+']</span> <span class="cat">'+esc(x.d.category)+'</span> <span class="score">similarity '+x.s.toFixed(4)+'</span><div class="meter"><div style="width:'+Math.round(x.s*100)+'%;background:#4338CA"></div></div><span class="muted">'+esc(x.d.text.slice(0,160))+'…</span></div>').join('')}
 $('addDoc').addEventListener('click',()=>{const t=$('newTitle').value.trim(),x=$('newText').value.trim();
-if(!t||!x){$('ragOut').innerHTML='Give the document a title and some text first.';return}
-DOCS.push({id:'doc-user-'+(DOCS.length+1),title:t,text:x});$('newTitle').value='';$('newText').value='';buildIndex();
-$('ragOut').innerHTML='<strong>Document added and indexed.</strong> Ask a question about it now.'});
-$('dlCorpus').addEventListener('click',()=>download('rag-corpus.json',JSON.stringify(DOCS,null,2),'application/json'));
-document.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>{$('q').value=b.dataset.q;run()}));
+if(!t||!x)return;DOCS.push({id:'user-'+(DOCS.length+1),category:'user',text:x});$('newTitle').value='';$('newText').value='';buildIndex();run()});
 $('runRag').addEventListener('click',run);buildIndex();run();
-</script>
-</body></html>
+</script></body></html>
