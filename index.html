@@ -1,5 +1,8 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>rag-lite-qa</title><style>:root{--bg:#faf7f0;--card:#ffffff;--ink:#292524;--mut:#78716c;--line:#e7e0d0;--acc:#4f46e5;--hdr:rgba(250,247,240,.94)}
+<title>rag-lite-qa — Document Q&A</title>
+<meta name="description" content="Ask questions over your own documents with TF-IDF retrieval, evaluated with precision@5 on 20 Newsgroups.">
+<link rel="icon" href="assets/logo.webp">
+<style>:root{--bg:#faf7f0;--card:#ffffff;--ink:#292524;--mut:#78716c;--line:#e7e0d0;--acc:#4f46e5;--hdr:rgba(250,247,240,.94)}
 *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink)}
 header{position:sticky;top:0;z-index:10;background:var(--hdr);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .hbar{max-width:1180px;margin:auto;display:flex;align-items:center;gap:12px;padding:10px 18px}
@@ -72,7 +75,7 @@ body.minimal .card,body.minimal .kpi{box-shadow:none;border-radius:12px}
 body.minimal .hbar img{box-shadow:none}
 </style></head><body class="skeuo minimal">
 <header><div class="hbar"><img src="assets/logo.webp" alt="rag-lite-qa logo"><div><b>rag-lite-qa</b><div class="sub">Answers that always show their source</div></div><span class="chip"><b>P@5 0.9437</b> · real documents</span></div>
-<div class="tabs"><button class="tab on" data-p="p0">Ask</button><button class="tab" data-p="p1">Evaluation</button><button class="tab" data-p="p2">Data & methods</button></div></header>
+<div class="tabs"><button type="button" class="tab on" data-p="p0">Ask</button><button type="button" class="tab" data-p="p1">Evaluation</button><button type="button" class="tab" data-p="p2">Data & methods</button></div></header>
 <main><section class="pane on" id="p0">
 <div class="grid"><div class="card"><h3>Ask your documents</h3>
 <label>Corpus</label><select id="mode"><option value="builtin">Built-in: 60 real 20 Newsgroups documents</option><option value="mine">Your documents (paste below)</option></select>
@@ -82,10 +85,10 @@ body.minimal .hbar img{box-shadow:none}
 The French Revolution began in 1789 and reshaped French society, abolishing many privileges of the aristocracy and proclaiming the rights of citizens.
 
 A bicycle drivetrain transfers power from the pedals through the chain to the rear wheel; gear ratios trade speed against climbing effort.</textarea>
-<button class="ghost" id="build">Build index from my documents</button> <span class="hint" id="bstat"></span>
-<div class="row" style="margin-top:10px"><button class="ghost sug">space shuttle orbit satellite launch</button><button class="ghost sug">baseball pitcher strikeout inning</button><button class="ghost sug">computer graphics rendering</button></div>
+<button type="button" class="ghost" id="build">Build index from my documents</button> <span class="hint" id="bstat"></span>
+<div class="row" style="margin-top:10px"><button type="button" class="ghost sug">space shuttle orbit satellite launch</button><button type="button" class="ghost sug">baseball pitcher strikeout inning</button><button type="button" class="ghost sug">computer graphics rendering</button></div>
 <label>Your question</label><input id="q" value="space shuttle orbit satellite launch">
-<button class="go" id="ask">Retrieve &amp; answer</button><div id="out"></div></div>
+<button type="button" class="go" id="ask">Retrieve &amp; answer</button><div id="out"></div></div>
 <div class="card"><h3 id="corpusTitle">Corpus (60 real documents)</h3><div class="row" id="cats"></div><div id="docs" style="max-height:320px;overflow:auto;margin-top:8px"></div></div></div></section><section class="pane" id="p1">
 <div class="kpis"><div class="kpi"><b>0.6197</b><span>Precision@1</span></div><div class="kpi"><b>0.9437</b><span>Precision@5</span></div><div class="kpi"><b>213</b><span>Held-out queries</span></div><div class="kpi"><b>4</b><span>Categories</span></div></div>
 <div class="card" style="margin-top:14px"><h3>How it was measured</h3><p>Held-out 20 Newsgroups test posts were used as queries; a hit counts when the retrieved document's category matches the query's true category. The browser corpus is a 60-document subset selected for category purity; retrieval uses the same TF-IDF cosine method as the Python package.</p></div></section><section class="pane" id="p2">
@@ -107,7 +110,7 @@ function search(q,k=5){const c={};tok(q).forEach(w=>c[w]=(c[w]||0)+1);const v={}
 for(const w in c){v[w]=c[w]*(Math.log((1+docs.length)/(1+(DF[w]||0)))+1);n+=v[w]*v[w]}const norm=Math.sqrt(n)||1;for(const w in v)v[w]/=norm;
 return docs.map((d,i)=>({d,score:Object.keys(v).reduce((a,w)=>a+v[w]*(DV[i][w]||0),0)})).sort((a,b)=>b.score-a.score).slice(0,k)}
 function renderDocs(cat){$('docs').innerHTML=docs.filter(d=>!cat||d.category===cat).map(d=>`<p><b>[${d.id}]</b> <span class="mut">${d.category}</span><br>${d.text.slice(0,120)}…</p>`).join('')}
-function renderCats(){$('cats').innerHTML=['',...new Set(docs.map(d=>d.category))].map(c=>`<button class="ghost" data-c="${c}">${c||'All'}</button>`).join('');
+function renderCats(){$('cats').innerHTML=['',...new Set(docs.map(d=>d.category))].map(c=>`<button type="button" class="ghost" data-c="${c}">${c||'All'}</button>`).join('');
 document.querySelectorAll('#cats button').forEach(b=>b.onclick=()=>renderDocs(b.dataset.c))}
 renderCats();
 $('build').onclick=()=>{const parts=$('mydocs').value.split(/\n\s*\n/).map(t=>t.trim()).filter(t=>t.length>20);
