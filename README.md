@@ -27,6 +27,7 @@ A retrieval-QA system over real 20 Newsgroups documents. TF-IDF cosine retrieval
 - Cited extractive answers with top-5 score table
 - Held-out Precision@5 0.9437 over 213 queries
 - Category filters and query suggestions
+- Input-first: paste your own documents, build the index, and ask questions over them
 
 ## Architecture
 
