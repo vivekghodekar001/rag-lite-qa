@@ -23,7 +23,7 @@ class Retriever:
 def load_newsgroups():
     from sklearn.datasets import fetch_20newsgroups
     tr = fetch_20newsgroups(subset="train", categories=CATEGORIES, remove=("headers", "footers", "quotes"))
-    docs = [{"id": f"{CATEGORIES[t]}-{i}", "category": CATEGORIES[t], "text": " ".join(d.split())}
+    docs = [{"id": f"{tr.target_names[t]}-{i}", "category": tr.target_names[t], "text": " ".join(d.split())}
             for i, (d, t) in enumerate(zip(tr.data, tr.target))]
     return docs
 
@@ -35,6 +35,6 @@ def evaluate_retrieval():
     for i in range(0, len(te.data), 7):
         res = r.search(" ".join(te.data[i].split()[:25]), k=5)
         n += 1
-        if res[0]["doc"]["category"] == CATEGORIES[te.target[i]]: hits1 += 1
-        if CATEGORIES[te.target[i]] in [x["doc"]["category"] for x in res]: hits5 += 1
+        if res[0]["doc"]["category"] == te.target_names[te.target[i]]: hits1 += 1
+        if te.target_names[te.target[i]] in [x["doc"]["category"] for x in res]: hits5 += 1
     return {"precision_at_1": round(hits1 / n, 4), "precision_at_5": round(hits5 / n, 4), "n_queries": n}
